@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Organizador Mensual — Gatos (v2)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --muted:#6b7280; --accent:#1266f1;
+    --success:#0f9d58; --danger:#d9534f;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;background:var(--bg);color:#111}
+  .wrap{max-width:1100px;margin:18px auto;padding:14px}
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+  h1{font-size:20px;margin:0}
+  .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 8px 22px rgba(12,18,29,0.06);margin-bottom:12px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="number"],input[type="text"],input[type="date"],select,textarea{width:100%;padding:8px;border:1px solid #e6e9ef;border-radius:8px;font-size:14px;box-sizing:border-box}
+  textarea{min-height:60px;resize:vertical}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid-2{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+  button{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+  .btn-muted{background:#e6eefc;color:var(--accent);border:1px solid rgba(18,102,241,0.08)}
+  .small{font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left}
+  .right{text-align:right}
+  .summary{display:flex;gap:12px;flex-wrap:wrap}
+  .summary .card{flex:1;min-width:170px;padding:10px}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#f1f5f9;font-size:13px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .flex{display:flex;gap:8px;align-items:center}
+  .danger{background:var(--danger);color:#fff}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}.wrap{padding:12px}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Organizador Mensual — Gatos (v2)</h1>
+      <div class="pill small">ARS — Formato: $ 1.234,56</div>
+    </header>
+
+    <!-- SALDO INICIAL -->
+    <section class="card">
+      <h3>1) Saldo inicial</h3>
+      <div class="grid">
+        <div>
+          <label>Saldo inicial</label>
+          <input id="saldoInicial" type="number" step="0.01" min="0" />
+        </div>
+        <div>
+          <label>Mes / año (opcional)</label>
+          <input id="mesAnio" type="text" placeholder="Ej: 2025-08" />
+        </div>
+        <div style="display:flex;align-items:end;">
+          <button id="guardarSaldo">Guardar</button>
+        </div>
+      </div>
+      <div style="margin-top:8px" class="small muted">El saldo se guarda en tu navegador (localStorage). Podés exportar/importar los datos para compartir o respaldar.</div>
+    </section>
+
+    <!-- CUOTAS -->
+    <section class="card">
+      <h3>2) Plan de cuotas (tarjeta)</h3>
+      <div class="grid">
+        <div>
+          <label>Monto total de la compra</label>
+          <input id="cuotaTotal" type="number" step="0.01" min="0" />
+        </div>
+        <div>
+          <label>Cantidad de cuotas</label>
+          <input id="cuotasNum" type="number" min="1" value="1" />
+        </div>
+        <div>
+          <label>Fecha de primer vencimiento</label>
+          <input id="fechaPrimerVenc" type="date" />
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+        <button id="agregarCuotas">Agregar plan de cuotas</button>
+        <button id="aplicarCuotaMes" class="btn-muted">Aplicar cuota del mes (aplica la cuota pendiente)</button>
+        <div class="small muted">La app guarda los planes; podés aplicar cuotas mes a mes o manualmente.</div>
+      </div>
+      <div id="listaCuotas" style="margin-top:12px"></div>
+    </section>
+
+    <!-- REGISTRAR MOVIMIENTO -->
+    <section class="card">
+      <h3>3) Registrar movimiento (gasto / ingreso / rendimiento)</h3>
+      <div class="grid">
+        <div>
+          <label>Tipo</label>
+          <select id="tipoMovimiento">
+            <option value="gasto_fijo">Gasto fijo</option>
+            <option value="gasto_variable">Gasto variable</option>
+            <option value="gasto_futuro">Gasto futuro</option>
+            <option value="rendimiento">Rendimiento / Ingreso</option>
+            <option value="cuota">Pago de cuota</option>
+          </select>
+        </div>
+        <div>
+          <label>Monto</label>
+          <input id="montoMovimiento" type="number" step="0.01" min="0" />
+        </div>
+        <div>
+          <label>Fecha</label>
+          <input id="fechaMovimiento" type="date" />
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <label>Detalle</label>
+        <textarea id="detalleMovimiento" placeholder="Ej: Alimento gatos - saco 10kg"></textarea>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <button id="registrarMovimiento">Registrar movimiento</button>
+        <button id="registrarYAplicar" class="btn-muted">Registrar y aplicar inmediato</button>
+        <div class="small muted">Los movimientos se aplican al saldo en orden cronológico. Rendimientos suman; los demás restan.</div>
+      </div>
+    </section>
+
+    <!-- RESUMEN -->
+    <section class="card">
+      <h3>Resumen rápido</h3>
+      <div class="summary">
+        <div class="card">
+          <div class="small muted">Saldo inicial</div>
+          <div id="mostrarSaldoInicial" style="font-weight:700;font-size:18px">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Total gastos fijos</div>
+          <div id="totalFijos" style="font-weight:700">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Total gastos variables</div>
+          <div id="totalVariables" style="font-weight:700">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Total cuotas (registradas)</div>
+          <div id="totalCuotasPend" style="font-weight:700">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Total gastos futuros</div>
+          <div id="totalFuturos" style="font-weight:700">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Total Rendimientos</div>
+          <div id="totalRendimientos" style="font-weight:700;color:var(--success)">$ 0,00</div>
+        </div>
+        <div class="card">
+          <div class="small muted">Saldo disponible (actual)</div>
+          <div id="saldoActual" style="font-weight:700;font-size:18px">$ 0,00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRAFICOS Y TABLA MOVIMIENTOS -->
+    <section class="card grid-2">
+      <div>
+        <h3>Movimientos (cronológico)</h3>
+        <div style="overflow:auto;max-height:380px">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th class="right">Monto</th><th class="right">Saldo tras movimiento</th></tr>
+            </thead>
+            <tbody id="tablaMov"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>Gráficos</h3>
+        <canvas id="chartPie" style="max-height:220px"></canvas>
+        <canvas id="chartBar" style="max-height:220px;margin-top:12px"></canvas>
+      </div>
+    </section>
+
+    <!-- EXPORT/IMPORT -->
+    <section class="card">
+      <h3>Exportar / Importar / Compartir</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="exportJSON">Exportar datos (JSON)</button>
+        <button id="importJSONbtn" class="btn-muted">Importar datos (JSON)</button>
+        <input id="fileImport" type="file" accept=".json" style="display:none" />
+        <button id="downloadHTML" class="btn-muted">Descargar HTML con datos embebidos</button>
+        <button id="limpiar" class="danger">Resetear (borrar todo)</button>
+      </div>
+      <div class="small muted" style="margin-top:8px">
+        - Exportá el JSON para compartir o respaldar.<br/>
+        - "Descargar HTML con datos embebidos" genera un archivo HTML que incluye tus datos (útil para enviar por WhatsApp/Drive).
+      </div>
+    </section>
+  </div>
+
+<script>
+const STORAGE_KEY = 'org_gatos_v2';
+let state = {
+  saldoInicial: 0,
+  mesAnio: '',
+  movimientos: [],
+  cuotas: []
+};
+
+function loadState(){
+  const s = localStorage.getItem(STORAGE_KEY);
+  if(s) {
+    try{ state = JSON.parse(s); } catch(e){ console.warn('JSON parse error loadState',e); }
+  }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function uid(prefix='id'){ return prefix + Date.now() + Math.floor(Math.random()*999); }
+
+function fmt(n){
+  if (typeof n !== 'number') n = parseFloat(n)||0;
+  return new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',minimumFractionDigits:2}).format(n);
+}
+
+const saldoInicialEl = document.getElementById('saldoInicial');
+const mesAnioEl = document.getElementById('mesAnio');
+const guardarSaldoBtn = document.getElementById('guardarSaldo');
+const mostrarSaldoInicial = document.getElementById('mostrarSaldoInicial');
+const saldoActualEl = document.getElementById('saldoActual');
+const totalFijosEl = document.getElementById('totalFijos');
+const totalVariablesEl = document.getElement
